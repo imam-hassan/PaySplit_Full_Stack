@@ -58,11 +58,6 @@ public class DojahOptions
     [Required] public string SecretKey { get; set; } = "";
     /// <summary>Minimum selfie-to-ID match confidence (0-100).</summary>
     public double SelfieMatchThreshold { get; set; } = 90;
-    /// <summary>
-    /// When false, KYC is a NIN lookup only (no selfie, no liveness). Turn it back on to require
-    /// a live selfie that matches the ID photo.
-    /// </summary>
-    public bool RequireLiveness { get; set; } = true;
     public int TimeoutSeconds { get; set; } = 45;
 }
 

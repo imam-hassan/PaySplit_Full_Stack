@@ -326,5 +326,3 @@ public record AdminWebhookDto(Guid Id, string Provider, string EventType, string
     DateTime ReceivedAt, DateTime? ProcessedAt, int Attempts, string? LastError);
 
 public record AdminAuditDto(Guid Id, string AdminEmail, string Action, string TargetType, Guid? TargetId, string? Details, DateTime CreatedAt);
-
-public record TestEmailResult(bool Sent, string Mode, string To, string? Message);

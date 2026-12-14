@@ -437,7 +437,7 @@ function DashboardSkeleton() {
   );
 }
 
-/** Shown only when the server has demo pay-ins on (Dev:AllowSimulatedPayIns, Monnify sandbox only). */
+/** Shown only when the server runs in Development with Dev:AllowSimulatedPayIns on. */
 function SimulatePayIn({ onDone }: { onDone: () => void }) {
   const dev = useDevStatus();
   const simulate = useSimulatePayIn();
@@ -447,7 +447,7 @@ function SimulatePayIn({ onDone }: { onDone: () => void }) {
   return (
     <div className="mt-6 rounded-2xl border border-dashed border-warning-600/40 bg-warning-50 p-4">
       <p className="text-sm font-medium text-ink">Test mode: simulate a salary payment</p>
-      <p className="mt-1 text-xs text-gray-600">Demo only, no real money. It runs the real ledger and split, without a bank transfer.</p>
+      <p className="mt-1 text-xs text-gray-600">Only on this development server. It runs the real ledger and split, without a bank transfer.</p>
       <div className="mt-3 flex items-end gap-2">
         <MoneyInput label="Amount" value={amount} onChange={setAmount} wrapperClassName="flex-1" />
         <Button loading={simulate.isPending} disabled={!amount || amount < 10_000}

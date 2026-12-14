@@ -35,14 +35,9 @@ public class SmtpEmailTransport(IOptions<EmailOptions> options) : IEmailTranspor
         message.Subject = subject;
         message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
-        if (string.IsNullOrWhiteSpace(_o.SmtpHost))
-            throw new InvalidOperationException("Email:SmtpHost is empty. Set it, or use Email:Mode=Log.");
-
-        using var client = new SmtpClient { Timeout = 30_000 };
-        // 465 = SSL from the first byte; 587 (and most others) = plain first, then STARTTLS.
-        var security = _o.SmtpPort == 465 ? SecureSocketOptions.SslOnConnect
-            : _o.SmtpUseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto;
-        await client.ConnectAsync(_o.SmtpHost, _o.SmtpPort, security, ct);
+        using var client = new SmtpClient();
+        await client.ConnectAsync(_o.SmtpHost, _o.SmtpPort,
+            _o.SmtpUseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto, ct);
         if (!string.IsNullOrEmpty(_o.SmtpUser))
             await client.AuthenticateAsync(_o.SmtpUser, _o.SmtpPassword, ct);
         await client.SendAsync(message, ct);

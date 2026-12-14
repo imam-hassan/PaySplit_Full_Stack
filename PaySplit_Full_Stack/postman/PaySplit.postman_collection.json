@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "0742c8e1-fc45-4def-b294-cc501c5b9b45",
     "name": "PaySplit API (sandbox)",
-    "description": "Run the folders in order. Money is in kobo (\u20a61 = 100). Tokens and ids are saved for you.",
+    "description": "Run the folders in order. Money is in kobo (₦1 = 100). Tokens and ids are saved for you.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -446,7 +446,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"idType\": \"NIN\",\n  \"idNumber\": \"70123456789\"\n}",
+              "raw": "{\n  \"idType\": \"BVN\",\n  \"idNumber\": \"22222222222\",\n  \"selfieImage\": \"{{selfieBase64}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -738,7 +738,7 @@
                 }
               }
             },
-            "description": "targetAmount is kobo: 150000000 = \u20a61,500,000."
+            "description": "targetAmount is kobo: 150000000 = ₦1,500,000."
           },
           "event": [
             {
@@ -817,7 +817,7 @@
           ]
         },
         {
-          "name": "Update settings (baseline \u20a6600,000)",
+          "name": "Update settings (baseline ₦600,000)",
           "request": {
             "method": "PUT",
             "header": [
@@ -904,7 +904,7 @@
           ]
         },
         {
-          "name": "Rule: \u20a65,000 to Mum",
+          "name": "Rule: ₦5,000 to Mum",
           "request": {
             "method": "POST",
             "header": [
@@ -932,7 +932,7 @@
                 }
               }
             },
-            "description": "Small amount on purpose so sandbox transfers are cheap. 500000 kobo = \u20a65,000."
+            "description": "Small amount on purpose so sandbox transfers are cheap. 500000 kobo = ₦5,000."
           },
           "event": [
             {
@@ -975,7 +975,7 @@
                 }
               }
             },
-            "description": "20% of inflows of \u20a6100,000+, until \u20a6300,000 is saved this month."
+            "description": "20% of inflows of ₦100,000+, until ₦300,000 is saved this month."
           },
           "event": [
             {
@@ -1019,7 +1019,7 @@
           ]
         },
         {
-          "name": "Preview with \u20a6600,000",
+          "name": "Preview with ₦600,000",
           "request": {
             "method": "GET",
             "header": [],
@@ -1149,34 +1149,6 @@
           ]
         },
         {
-          "name": "Simulate salary payment (development only)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/dev/simulate-payin",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "dev",
-                "simulate-payin"
-              ]
-            },
-            "description": "Development only (Dev:AllowSimulatedPayIns). Pretend salary of N250,000 into your collection account; runs the real ledger and split.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amountKobo\": 25000000,\n  \"senderName\": \"Test Employer Ltd\"\n}"
-            }
-          }
-        },
-        {
           "name": "Upcoming split",
           "request": {
             "method": "GET",
@@ -1282,7 +1254,7 @@
                 }
               }
             },
-            "description": "Splits \u20a610,000 already in the account. Send it twice with the SAME key to see it refuse to run twice."
+            "description": "Splits ₦10,000 already in the account. Send it twice with the SAME key to see it refuse to run twice."
           },
           "event": [
             {

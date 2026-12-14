@@ -1,4 +1,4 @@
-import { useEffect, useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Briefcase, GraduationCap, HeartPulse, Home, Landmark, PiggyBank, Plane, Receipt, TrendingUp, Users } from "lucide-react";
 import { errorMessage } from "../../api/client";
 import { newIdempotencyKey, useSaveWallet, useWalletOptions, useWithdrawSavings } from "../../api/hooks";
@@ -49,7 +49,7 @@ export function WalletFormModal({ open, onClose, wallet, onSaved }: {
     setError(null);
   }, [open, wallet]);
 
-  async function submit(e: SyntheticEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return setError("Give your wallet a name.");
     if (!noTarget && target !== null && target <= 0) return setError("The target must be more than zero.");
@@ -116,7 +116,7 @@ export function WithdrawModal({ wallet, onClose }: { wallet: Wallet | null; onCl
 
   useEffect(() => { if (wallet) { setAmount(null); setError(null); setKey(newIdempotencyKey()); } }, [wallet]);
 
-  async function submit(e: SyntheticEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!wallet) return;
     if (!amount || amount <= 0) return setError("Enter an amount.");

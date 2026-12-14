@@ -16,8 +16,6 @@ public interface IDojahClient
 {
     Task<LivenessResult> CheckLivenessAsync(string base64Image, CancellationToken ct);
     Task<IdentityMatchResult> VerifyIdWithSelfieAsync(KycIdType idType, string idNumber, string base64Selfie, CancellationToken ct);
-    /// <summary>NIN lookup only, no selfie. Used while liveness is switched off.</summary>
-    Task<IdentityMatchResult> LookupNinAsync(string nin, CancellationToken ct);
 }
 
 /// <summary>
@@ -25,7 +23,6 @@ public interface IDojahClient
 /// Liveness:  POST /api/v1/ml/liveness        { image }
 /// BVN+selfie: POST /api/v1/kyc/bvn/verify    { bvn, selfie_image }
 /// NIN+selfie: POST /api/v1/kyc/nin/verify    { nin, selfie_image }
-/// NIN only:   GET  /api/v1/kyc/nin?nin=...
 /// Sandbox test values: BVN 22222222222, NIN 70123456789.
 /// </summary>
 public class DojahClient(HttpClient http, IOptions<DojahOptions> options, ILogger<DojahClient> logger) : IDojahClient
@@ -78,27 +75,10 @@ public class DojahClient(HttpClient http, IOptions<DojahOptions> options, ILogge
             Str(e, "middle_name") ?? Str(e, "middlename"));
     }
 
-    public async Task<IdentityMatchResult> LookupNinAsync(string nin, CancellationToken ct)
-    {
-        var entity = await SendAsync(new HttpRequestMessage(HttpMethod.Get, $"/api/v1/kyc/nin?nin={Uri.EscapeDataString(nin)}"), "/api/v1/kyc/nin", ct);
-        if (entity is null || entity.Value.ValueKind != JsonValueKind.Object)
-            return new IdentityMatchResult(false, false, null, null, null, null);
-        var e = entity.Value;
-        var first = Str(e, "first_name") ?? Str(e, "firstname");
-        var last = Str(e, "last_name") ?? Str(e, "surname") ?? Str(e, "lastname");
-        if (string.IsNullOrWhiteSpace(first) && string.IsNullOrWhiteSpace(last))
-            return new IdentityMatchResult(false, false, null, null, null, null);
-        // No selfie in this mode, so "matched" is not meaningful.
-        return new IdentityMatchResult(true, false, null, first, last, Str(e, "middle_name") ?? Str(e, "middlename"));
-    }
-
-    private Task<JsonElement?> PostAsync(string path, object body, CancellationToken ct)
-        => SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) }, path, ct);
-
     /// <summary>Returns the "entity" object, or null when Dojah says the record was not found (404/400).</summary>
-    private async Task<JsonElement?> SendAsync(HttpRequestMessage request, string path, CancellationToken ct)
+    private async Task<JsonElement?> PostAsync(string path, object body, CancellationToken ct)
     {
-        using var req = request;
+        using var req = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
         req.Headers.TryAddWithoutValidation("AppId", _o.AppId);
         req.Headers.TryAddWithoutValidation("Authorization", _o.SecretKey);
 

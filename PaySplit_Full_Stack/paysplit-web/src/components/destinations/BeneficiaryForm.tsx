@@ -1,4 +1,4 @@
-import { useEffect, useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { errorMessage } from "../../api/client";
 import { resolveAccount, useBanks, useCreateBeneficiary } from "../../api/hooks";
@@ -49,7 +49,7 @@ export function BeneficiaryFormModal({ open, onClose, onSaved }: { open: boolean
     return () => { clearTimeout(t); ctrl.abort(); setResolving(false); };
   }, [accountNumber, bankCode]);
 
-  async function submit(e: SyntheticEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!nickname.trim()) return setError("Give this person a name you'll recognise, e.g. Mum.");
     if (!resolved) return setError("Check the account number and bank first.");

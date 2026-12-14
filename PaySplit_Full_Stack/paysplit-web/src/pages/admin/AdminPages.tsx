@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { AlertTriangle, ArrowDownLeft, CheckCircle2, ChevronRight, Download, Eye, RefreshCw, Copy, Mail, Search, Snowflake, Sun, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, CheckCircle2, ChevronRight, Download, Eye, RefreshCw, Copy, Search, Snowflake, Sun, Trash2 } from "lucide-react";
 import { errorMessage } from "../../api/client";
 import {
   useAdminAudit, useAdminOverview, useAdminTransfers, useAdminUser, useAdminUsers, useAdminWebhooks, useFreezeUser,
-  useLedgerAudit, useRecheckTransfer, useResolveTransfer, useRetryWebhook, useUnfreezeUser, downloadAdminReceipt, usePaySalary, useAdminUserTransactions, useRemoveUserBeneficiary, useTestEmail,
+  useLedgerAudit, useRecheckTransfer, useResolveTransfer, useRetryWebhook, useUnfreezeUser, downloadAdminReceipt, usePaySalary, useAdminUserTransactions, useRemoveUserBeneficiary,
   type AdminTransfer, type AdminUserDetail, type AdminUserRow, type UserQuery,
 } from "../../api/admin";
 import { useAuth } from "../../auth/AuthContext";
@@ -968,35 +968,6 @@ function ResolveModal({ transfer, onClose }: { transfer: AdminTransfer | null; o
 // System health
 // =====================================================================
 
-/** One-click check that the email (SMTP) settings work. */
-function EmailCheck() {
-  const test = useTestEmail();
-  const r = test.data;
-  return (
-    <Card className="p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="font-semibold">Email</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            Sends one test email to you right now. Use it after changing the SMTP settings.
-          </p>
-        </div>
-        <Button variant="secondary" icon={<Mail className="size-4" />} loading={test.isPending} onClick={() => test.mutate()}>Send test email</Button>
-      </div>
-      {test.isError && <div className="mt-4"><Alert>{errorMessage(test.error)}</Alert></div>}
-      {r && (r.sent ? (
-        <div className={cn("mt-4 flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-medium",
-          r.message ? "bg-warning-50 text-warning-600" : "bg-success-50 text-success-600")}>
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <span>{r.message ?? `Sent to ${r.to}. Check your inbox, and the spam folder too.`}</span>
-        </div>
-      ) : (
-        <div className="mt-4"><Alert>Couldn't send ({r.mode} mode). The mail server said: {r.message}</Alert></div>
-      ))}
-    </Card>
-  );
-}
-
 export function AdminSystemPage() {
   const ledger = useLedgerAudit();
   const [unprocessed, setUnprocessed] = useState<"all" | "unprocessed">("unprocessed");
@@ -1008,8 +979,6 @@ export function AdminSystemPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="System Health" crumbs={[{ label: "Admin", to: "/admin" }, { label: "System" }]} />
-
-      <EmailCheck />
 
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

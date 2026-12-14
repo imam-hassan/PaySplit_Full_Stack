@@ -35,13 +35,10 @@ public class KycController(AppDbContext db, KycService kyc, TimeProvider clock) 
         var shown = verified ?? latest;
         return new KycStatusDto(user.KycStatus, shown?.IdType, shown?.IdNumberMasked, user.KycVerifiedAt,
             latest?.Status == KycStatus.Failed ? latest.FailureReason : null,
-            Math.Max(0, KycService.MaxFailedAttemptsPerDay - failures), kyc.LivenessRequired);
+            Math.Max(0, KycService.MaxFailedAttemptsPerDay - failures));
     }
 
-    /// <summary>
-    /// With liveness on: BVN or NIN + a live selfie (liveness check, then selfie-to-ID match).
-    /// With Dojah:RequireLiveness = false: NIN only, checked against the national register.
-    /// </summary>
+    /// <summary>BVN or NIN + a live selfie. Runs a liveness check, then matches the selfie to the ID photo.</summary>
     [HttpPost("verify")]
     [EnableRateLimiting("kyc")]
     [RequestSizeLimit(8 * 1024 * 1024)]

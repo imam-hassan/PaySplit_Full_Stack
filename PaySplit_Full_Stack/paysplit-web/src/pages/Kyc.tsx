@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { BadgeCheck, Check, ChevronLeft, ChevronRight, Copy, IdCard, ScanFace, UserRound } from "lucide-react";
 import { errorMessage } from "../api/client";
@@ -43,8 +43,6 @@ export function KycPage() {
   if (kyc.isLoading) return <Skeleton className="h-[560px]" />;
   if (kyc.isError) return <ErrorState error={kyc.error} onRetry={() => kyc.refetch()} />;
   const status = kyc.data!;
-  // Liveness can be switched off on the server (Dojah:RequireLiveness). Then KYC is NIN only, two steps.
-  const liveness = status.livenessRequired !== false;
   const account = verify.data?.collectionAccount ?? createAccount.data ?? existingAccount.data ?? null;
 
   // Already verified (and not just now): show the summary instead of the wizard.
@@ -56,7 +54,7 @@ export function KycPage() {
           <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-success-50 text-success-600"><BadgeCheck className="size-8" /></div>
           <h2 className="text-xl font-semibold">Identity approved</h2>
           <p className="mt-1 text-muted">
-            {status.idType} {status.idNumberMasked ?? ""}{liveness ? " and liveness check" : ""} confirmed{status.verifiedAt ? ` on ${formatDate(status.verifiedAt)}` : ""}.
+            {status.idType} {status.idNumberMasked ?? ""} and liveness check confirmed{status.verifiedAt ? ` on ${formatDate(status.verifiedAt)}` : ""}.
           </p>
           {account ? <AccountBox account={account} /> : (
             <div className="mt-6 space-y-3">
@@ -71,13 +69,10 @@ export function KycPage() {
     );
   }
 
-  const steps = liveness ? STEPS : STEPS.slice(0, 2);
-  const lastStep = (steps.length - 1) as Step;
-  const idKind: KycIdType = liveness ? idType : "NIN";
   const failedReason = verify.data?.status === "Failed" ? verify.data.reason : status.lastFailureReason;
   const attemptsLeft = status.attemptsLeftToday;
 
-  async function next(e: SyntheticEvent) {
+  async function next(e: FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -93,13 +88,13 @@ export function KycPage() {
     }
 
     if (step === 1) {
-      if (!/^\d{11}$/.test(idNumber)) return setError(`${idKind} must be exactly 11 digits.`);
-      if (liveness) return setStep(2);
+      if (!/^\d{11}$/.test(idNumber)) return setError(`${idType} must be exactly 11 digits.`);
+      return setStep(2);
     }
 
-    if (liveness && !selfie) return setError("Take a selfie or upload a clear photo of your face.");
+    if (!selfie) return setError("Take a selfie or upload a clear photo of your face.");
     try {
-      const res = await verify.mutateAsync(liveness ? { idType: idKind, idNumber, selfieImage: selfie! } : { idType: "NIN", idNumber });
+      const res = await verify.mutateAsync({ idType, idNumber, selfieImage: selfie });
       if (res.status === "Verified") {
         await refreshUser();
         setApproved(true);
@@ -126,7 +121,7 @@ export function KycPage() {
             <current.icon className="size-11 text-gray-500" />
           </div>
           <ol className="mt-10 space-y-6" aria-label="KYC steps">
-            {steps.map((s, i) => {
+            {STEPS.map((s, i) => {
               const done = i < step;
               const active = i === step;
               return (
@@ -160,13 +155,13 @@ export function KycPage() {
             <h2 id="step-title" className="text-2xl font-medium">{current.title}</h2>
             <p className="mt-1 text-gray-600">
               {step === 0 && "Select your operating region and default currency for salary processing."}
-              {step === 1 && (liveness ? "Enter your Bank Verification Number or National Identification Number." : "Enter your National Identification Number (NIN).")}
+              {step === 1 && "Enter your Bank Verification Number or National Identification Number."}
               {step === 2 && "Take a live selfie. Face the camera in good light, without glasses or a hat."}
             </p>
 
             <div className="mt-8 flex-1 space-y-5">
               {error && <Alert>{error}</Alert>}
-              {step === lastStep && failedReason && !error && (
+              {step === 2 && failedReason && !error && (
                 <Alert>{failedReason} {attemptsLeft > 0 ? `You have ${attemptsLeft} tries left today.` : "You've used all your tries for today."}</Alert>
               )}
 
@@ -184,7 +179,7 @@ export function KycPage() {
 
               {step === 1 && (
                 <>
-                  {liveness && <fieldset>
+                  <fieldset>
                     <legend className="mb-2 text-sm font-medium text-gray-700">ID type</legend>
                     <div className="inline-flex rounded-xl border border-line bg-gray-100 p-1">
                       {(["BVN", "NIN"] as const).map((t) => (
@@ -193,11 +188,11 @@ export function KycPage() {
                         </label>
                       ))}
                     </div>
-                  </fieldset>}
-                  <Input label={idKind === "BVN" ? "Bank Verification Number (BVN)" : "National Identification Number (NIN)"}
+                  </fieldset>
+                  <Input label={idType === "BVN" ? "Bank Verification Number (BVN)" : "National Identification Number (NIN)"}
                     inputMode="numeric" autoComplete="off" maxLength={11} placeholder="11 digits"
                     value={idNumber} onChange={(e) => setIdNumber(e.target.value.replace(/\D/g, ""))}
-                    hint={idKind === "BVN" ? "Dial *565*0# on your registered line to see your BVN. Sandbox test BVN: 22222222222" : "Sandbox test NIN: 70123456789"} />
+                    hint={idType === "BVN" ? "Dial *565*0# on your registered line to see your BVN. Sandbox test BVN: 22222222222" : "Sandbox test NIN: 70123456789"} />
                 </>
               )}
 
@@ -206,8 +201,8 @@ export function KycPage() {
 
             <Button type="submit" block size="lg" className="mt-8"
               loading={updateProfile.isPending || verify.isPending}
-              disabled={step === lastStep && attemptsLeft <= 0}>
-              {step < lastStep ? "Continue" : verify.isPending ? "Checking your identity…" : "Verify my identity"}
+              disabled={step === 2 && attemptsLeft <= 0}>
+              {step < 2 ? "Continue" : verify.isPending ? "Checking your identity…" : "Verify my identity"}
             </Button>
           </form>
         </section>
@@ -215,7 +210,7 @@ export function KycPage() {
 
       <CelebrationModal open={approved} title="Identity Approved"
         message={<>
-          <p>Your {idKind}{liveness ? " and liveness check have" : " has"} been authenticated by the provider.</p>
+          <p>Your {idType} and liveness check have been authenticated by the provider.</p>
           {account && <p className="mt-3 text-sm">Your salary account: <b className="tabular-nums text-ink">{account.accountNumber}</b> · {account.bankName}</p>}
           {!account && verify.data?.collectionAccountError && <p className="mt-3 text-sm text-warning-600">{verify.data.collectionAccountError}</p>}
         </>}>

@@ -4,10 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using PaySplit.Api.Common;
 using PaySplit.Api.Contracts;
 using PaySplit.Api.Data;
-using Microsoft.Extensions.Options;
 using PaySplit.Api.Domain;
-using PaySplit.Api.Integrations.Email;
-using PaySplit.Api.Options;
 using PaySplit.Api.Jobs;
 using PaySplit.Api.Services;
 
@@ -34,6 +31,7 @@ public class AdminController(
     PayInService payIns,
     PaySplit.Api.Integrations.Monnify.IMonnifyClient monnify,
     IConfiguration config,
+    IHostEnvironment env,
     TimeProvider clock) : ControllerBase
 {
     // ---------- Overview ----------
@@ -143,7 +141,7 @@ public class AdminController(
 
     /// <summary>
     /// "Pay salary" on the All Employee table. Needs an Idempotency-Key header, so pressing twice never pays twice.
-    /// In demo mode (Dev:AllowSimulatedPayIns on the Monnify sandbox) the salary is recorded straight into the employee's account through
+    /// In development (Dev:AllowSimulatedPayIns) the salary is recorded straight into the employee's account through
     /// the normal pay-in path. Otherwise PaySplit sends a real Monnify transfer from the company wallet to the
     /// employee's PaySplit account; when it lands, the usual webhook records it and runs their split.
     /// </summary>
@@ -168,7 +166,7 @@ public class AdminController(
         var employer = await db.SplitSettings.AsNoTracking().Where(s => s.UserId == id).Select(s => s.EmployerName).SingleOrDefaultAsync(ct);
         var sender = string.IsNullOrWhiteSpace(employer) ? "PaySplit Payroll" : employer;
         PaySalaryResult result;
-        if (DemoMode.SimulatedPayInsAllowed(config))
+        if (env.IsDevelopment() && config.GetValue("Dev:AllowSimulatedPayIns", false))
         {
             var payIn = await payIns.RecordSalaryAsync(id, req.AmountKobo, sender, reference, ct);
             result = new PaySalaryResult("Recorded", reference, payIn.Amount);
@@ -254,34 +252,6 @@ public class AdminController(
         await db.SaveChangesAsync(ct);
         await tokens.RevokeAllAsync(id, ct);
         return NoContent();
-    }
-
-    /// <summary>
-    /// Sends one email straight away (not through the queue) to the signed-in admin, so SMTP settings
-    /// can be checked in one click. Returns the server's error message if it fails.
-    /// </summary>
-    [HttpPost("system/test-email")]
-    public async Task<ActionResult<TestEmailResult>> TestEmail([FromServices] IEmailTransport transport,
-        [FromServices] IOptions<EmailOptions> email, [FromServices] ILogger<AdminController> logger, CancellationToken ct)
-    {
-        var me = await db.Users.SingleAsync(u => u.Id == User.GetUserId(), ct);
-        var mode = email.Value.Mode;
-        try
-        {
-            await transport.SendAsync(me.Email!, $"{me.FirstName} {me.LastName}", "PaySplit test email",
-                EmailTemplates.Wrap("Your email settings work",
-                    $"<p>This test was sent at {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC.</p><p>If you can read this, PaySplit can send emails.</p>"), ct);
-            Audit("system.test_email", "User", me.Id, $"mode={mode}");
-            await db.SaveChangesAsync(ct);
-            return new TestEmailResult(true, mode, Masking.Email(me.Email!),
-                string.Equals(mode, "Smtp", StringComparison.OrdinalIgnoreCase)
-                    ? null : "Email:Mode is Log, so the email was written to the API console instead of being sent.");
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "Test email failed");
-            return new TestEmailResult(false, mode, Masking.Email(me.Email!), ex.Message);
-        }
     }
 
     /// <summary>One employee's activity, paged, with the same filters as the user's own list (e.g. category=wallets).</summary>

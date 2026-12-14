@@ -136,12 +136,6 @@ export const useRemoveUserBeneficiary = () =>
   useAdminMutation(({ userId, beneficiaryId }: { userId: string; beneficiaryId: string }) =>
     api<void>(`/api/admin/users/${userId}/beneficiaries/${beneficiaryId}`, { method: "DELETE" }));
 
-export interface TestEmailResult { sent: boolean; mode: string; to: string; message: string | null }
-
-/** Sends one email right now to the signed-in admin, to check SMTP settings. */
-export const useTestEmail = () =>
-  useMutation({ mutationFn: () => api<TestEmailResult>("/api/admin/system/test-email", { method: "POST" }) });
-
 export const useFreezeUser = () =>
   useAdminMutation(({ id, reason }: { id: string; reason: string }) =>
     api<void>(`/api/admin/users/${id}/freeze`, { method: "POST", body: { reason } }));

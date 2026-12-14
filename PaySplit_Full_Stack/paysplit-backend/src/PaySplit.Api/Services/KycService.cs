@@ -11,7 +11,6 @@ public record KycOutcome(KycStatus Status, string? Reason, CollectionAccount? Ac
 
 public class KycService(
     AppDbContext db,
-    Microsoft.Extensions.Options.IOptions<PaySplit.Api.Options.DojahOptions> dojahOptions,
     IDojahClient dojah,
     PiiProtector pii,
     NotificationService notifications,
@@ -23,9 +22,7 @@ public class KycService(
     private const int MinImageBytes = 2 * 1024;
     private const int MaxImageBytes = 5 * 1024 * 1024;
 
-    public bool LivenessRequired => dojahOptions.Value.RequireLiveness;
-
-    public async Task<KycOutcome> VerifyAsync(Guid userId, KycIdType idType, string idNumber, string? selfie, CancellationToken ct)
+    public async Task<KycOutcome> VerifyAsync(Guid userId, KycIdType idType, string idNumber, string selfie, CancellationToken ct)
     {
         var user = await db.Users.SingleAsync(u => u.Id == userId, ct);
         if (user.KycStatus == KycStatus.Verified)
@@ -35,9 +32,7 @@ public class KycService(
         if (idNumber.Length != 11 || !idNumber.All(char.IsAsciiDigit))
             throw AppException.BadRequest("invalid_id_number", $"{idType} must be exactly 11 digits.");
 
-        if (!LivenessRequired && idType != KycIdType.NIN)
-            throw AppException.BadRequest("nin_only", "For now, please verify with your NIN.");
-        var image = LivenessRequired ? NormaliseImage(selfie ?? "") : null;
+        var image = NormaliseImage(selfie);
 
         var now = clock.UtcNow();
         var since = now.AddDays(-1);
@@ -61,34 +56,23 @@ public class KycService(
         if (usedElsewhere)
             return await FailAsync(user, record, "This ID is already linked to another PaySplit account.", ct);
 
-        IdentityMatchResult match;
-        if (image is null)
-        {
-            // NIN-only mode (liveness switched off): the NIN must exist on the national register.
-            match = await dojah.LookupNinAsync(idNumber, ct);
-            if (!match.Found)
-                return await FailAsync(user, record, "We couldn't find that NIN. Please check the number.", ct);
-        }
-        else
-        {
-            // 1. Liveness: is a real person in front of the camera?
-            var liveness = await dojah.CheckLivenessAsync(image, ct);
-            record.LivenessPassed = liveness.Passed;
-            record.LivenessScore = liveness.Probability;
-            if (!liveness.Passed)
-                return await FailAsync(user, record,
-                    liveness.FaceDetected ? "We couldn't confirm a live selfie. Use good light, face the camera, and try again."
-                                          : "We couldn't find a face in the photo. Please try again.", ct);
+        // 1. Liveness: is a real person in front of the camera?
+        var liveness = await dojah.CheckLivenessAsync(image, ct);
+        record.LivenessPassed = liveness.Passed;
+        record.LivenessScore = liveness.Probability;
+        if (!liveness.Passed)
+            return await FailAsync(user, record,
+                liveness.FaceDetected ? "We couldn't confirm a live selfie. Use good light, face the camera, and try again."
+                                      : "We couldn't find a face in the photo. Please try again.", ct);
 
-            // 2. Does the selfie match the photo held for this BVN/NIN?
-            match = await dojah.VerifyIdWithSelfieAsync(idType, idNumber, image, ct);
-            record.SelfieMatched = match.SelfieMatched;
-            record.SelfieConfidence = match.Confidence;
-            if (!match.Found)
-                return await FailAsync(user, record, $"We couldn't find that {idType}. Please check the number.", ct);
-            if (!match.SelfieMatched)
-                return await FailAsync(user, record, $"Your selfie doesn't match the photo on your {idType}.", ct);
-        }
+        // 2. Does the selfie match the photo held for this BVN/NIN?
+        var match = await dojah.VerifyIdWithSelfieAsync(idType, idNumber, image, ct);
+        record.SelfieMatched = match.SelfieMatched;
+        record.SelfieConfidence = match.Confidence;
+        if (!match.Found)
+            return await FailAsync(user, record, $"We couldn't find that {idType}. Please check the number.", ct);
+        if (!match.SelfieMatched)
+            return await FailAsync(user, record, $"Your selfie doesn't match the photo on your {idType}.", ct);
 
         // Verified.
         record.Status = KycStatus.Verified;
