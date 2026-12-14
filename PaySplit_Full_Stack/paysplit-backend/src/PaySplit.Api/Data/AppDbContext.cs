@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -7,8 +8,10 @@ using PaySplit.Api.Domain;
 namespace PaySplit.Api.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
+    /// <summary>Encryption keys (tokens, PII). Used on Postgres so they survive restarts and redeploys.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<KycVerification> KycVerifications => Set<KycVerification>();
     public DbSet<CollectionAccount> CollectionAccounts => Set<CollectionAccount>();
@@ -33,7 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         // Enums are stored as readable strings.
         builder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
-        // SQLite has no time zone; everything we store is UTC, so read it back as UTC.
+        // Everything we store is UTC, so read it back as UTC (SQLite has no time zone at all).
         // (EF applies this to DateTime? properties too.)
         builder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
     }

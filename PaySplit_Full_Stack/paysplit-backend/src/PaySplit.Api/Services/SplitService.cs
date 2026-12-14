@@ -327,6 +327,11 @@ public class SplitService(
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
 
-    internal static bool IsUniqueViolation(DbUpdateException ex) =>
-        ex.InnerException is SqliteException { SqliteErrorCode: 19 };
+    /// <summary>A duplicate key: SQLite error 19, or Postgres SQLSTATE 23505.</summary>
+    internal static bool IsUniqueViolation(DbUpdateException ex) => ex.InnerException switch
+    {
+        SqliteException { SqliteErrorCode: 19 } => true,
+        Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation } => true,
+        _ => false,
+    };
 }

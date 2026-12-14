@@ -122,8 +122,9 @@ public class TransactionsController(AppDbContext db, DocumentService documents, 
         if (f.BeneficiaryId is { } b) q = q.Where(t => t.TransferId != null && db.Transfers.Any(x => x.Id == t.TransferId && x.BeneficiaryId == b));
         if (!string.IsNullOrWhiteSpace(f.Search))
         {
-            var term = f.Search.Trim();
-            q = q.Where(t => t.DisplayReference.Contains(term) || t.Description.Contains(term));
+            // Lower-case both sides: Postgres compares text case-sensitively (SQLite didn't).
+            var term = f.Search.Trim().ToLower();
+            q = q.Where(t => t.DisplayReference.ToLower().Contains(term) || t.Description.ToLower().Contains(term));
         }
         return q;
     }

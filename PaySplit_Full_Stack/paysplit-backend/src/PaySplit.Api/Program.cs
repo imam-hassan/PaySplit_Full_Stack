@@ -21,6 +21,8 @@ using QuestPDF.Infrastructure;
 using Scalar.AspNetCore;
 
 QuestPDF.Settings.License = LicenseType.Community;
+// Store DateTime as plain UTC timestamps on Postgres (we only ever store UTC; see UtcDateTimeConverter).
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
 // Your own keys for local runs. This file is git-ignored and never copied into Docker images.
@@ -46,14 +48,24 @@ var jwtOptions = config.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new 
 // ---------- Data ----------
 var dataDir = Path.GetFullPath(appOptions.DataDirectory, builder.Environment.ContentRootPath);
 Directory.CreateDirectory(dataDir);
-var connectionString = config.GetConnectionString("Default")
-                       ?? $"Data Source={Path.Combine(dataDir, "paysplit.db")};Default Timeout=30";
-builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(connectionString));
+// Postgres when ConnectionStrings:Postgres is set (online, e.g. Supabase); otherwise a local SQLite file.
+var postgres = DatabaseSetup.NormalizePostgres(config.GetConnectionString("Postgres"));
+if (postgres is not null)
+{
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(postgres));
+}
+else
+{
+    var sqlite = config.GetConnectionString("Default")
+                 ?? $"Data Source={Path.Combine(dataDir, "paysplit.db")};Default Timeout=30";
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(sqlite));
+}
 
-// Keys for Identity tokens and PII encryption. Must survive restarts, so they live on the data volume.
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDir, "keys")))
-    .SetApplicationName("PaySplit");
+// Keys for Identity tokens and PII encryption. They must survive restarts: in the database on Postgres
+// (hosts wipe their disks), or on the data folder with SQLite.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("PaySplit");
+if (postgres is not null) dataProtection.PersistKeysToDbContext<AppDbContext>();
+else dataProtection.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDir, "keys")));
 
 // ---------- Identity + JWT ----------
 builder.Services.AddIdentityCore<AppUser>(o =>
@@ -210,14 +222,16 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (db.Database.GetMigrations().Any())
         db.Database.Migrate();
+    else if (db.Database.IsNpgsql())
+        await DatabaseSetup.CreatePostgresTablesAsync(db, app.Logger);
     else
     {
         app.Logger.LogWarning("No EF migrations found; creating the schema directly. Run 'dotnet ef migrations add InitialCreate' for production.");
         db.Database.EnsureCreated();
         SchemaPatches.Apply(db, app.Logger);
     }
-    // WAL lets readers and the background workers run alongside writers.
-    db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
+    // WAL lets readers and the background workers run alongside writers (SQLite only).
+    if (db.Database.IsSqlite()) db.Database.ExecuteSqlRaw("PRAGMA journal_mode=WAL;");
     await scope.ServiceProvider.GetRequiredService<LedgerService>().EnsureSystemAccountsAsync();
     await AdminSeeder.SeedAsync(scope.ServiceProvider, config, app.Logger);
 }
