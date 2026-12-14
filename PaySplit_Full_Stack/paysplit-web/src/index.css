@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Design tokens taken from the PaySplit Figma. */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand-50: #eef7ff;
+  --color-brand-100: #d9edff;
+  --color-brand-200: #bce0ff;
+  --color-brand-300: #8ecdff;
+  --color-brand-400: #59b1ff;
+  --color-brand-500: #33a1f5;
+  --color-brand-600: #1c84e0;
+  --color-brand-700: #176abb;
+  --color-brand-800: #185a97;
+  --color-brand-900: #0b1b2e;
+
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-line: #e7eaf0;
+  --color-canvas: #f7f9fc;
+
+  --color-success-50: #ecfdf3;
+  --color-success-600: #079455;
+  --color-warning-50: #fffaeb;
+  --color-warning-600: #dc6803;
+  --color-danger-50: #fef3f2;
+  --color-danger-600: #d92d20;
+
+  --radius-card: 16px;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-canvas text-ink font-sans; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+}
+
+/* Striped fill used on the Figma's allocation and wallet progress bars. */
+.bar-stripes {
+  background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,.18) 0 6px, transparent 6px 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,30 @@
+# Secrets: never commit
+appsettings.Local.json
+**/appsettings.Local.json
+.env
+.env.*
+!.env.example
+
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# Local database, encryption keys and logs
+**/data/
+*.db
+*.db-shm
+*.db-wal
+api.log
+*.log
+
+# Front end
+node_modules/
+dist/
+.vercel/
+
+# OS junk
+.DS_Store
+Thumbs.db
