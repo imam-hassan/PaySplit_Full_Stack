@@ -16,8 +16,8 @@ namespace PaySplit.Api.Controllers;
 [Route("api/dev")]
 public class DevController(IHostEnvironment env, IConfiguration config, PayInService payIns) : ControllerBase
 {
-   private bool Enabled => env.IsDevelopment() && config.GetValue("Dev:AllowSimulatedPayIns", false);
-
+    private bool Enabled => config.GetValue("Dev:AllowSimulatedPayIns", false)
+        && (config["Monnify:BaseUrl"] ?? "").Contains("sandbox", StringComparison.OrdinalIgnoreCase);
    [HttpGet("status")]
    public IActionResult Status() => Ok(new { simulatePayIns = Enabled });
 

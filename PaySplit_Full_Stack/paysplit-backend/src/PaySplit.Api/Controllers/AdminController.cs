@@ -166,8 +166,8 @@ public class AdminController(
         var employer = await db.SplitSettings.AsNoTracking().Where(s => s.UserId == id).Select(s => s.EmployerName).SingleOrDefaultAsync(ct);
         var sender = string.IsNullOrWhiteSpace(employer) ? "PaySplit Payroll" : employer;
         PaySalaryResult result;
-        if (env.IsDevelopment() && config.GetValue("Dev:AllowSimulatedPayIns", false))
-        {
+        if (config.GetValue("Dev:AllowSimulatedPayIns", false)
+            && (config["Monnify:BaseUrl"] ?? "").Contains("sandbox", StringComparison.OrdinalIgnoreCase))        {
             var payIn = await payIns.RecordSalaryAsync(id, req.AmountKobo, sender, reference, ct);
             result = new PaySalaryResult("Recorded", reference, payIn.Amount);
         }
