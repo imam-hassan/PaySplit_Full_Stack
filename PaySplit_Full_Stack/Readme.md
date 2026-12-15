@@ -8,8 +8,10 @@ No more moving money by hand on payday.
 
 > This is a sandbox build. It uses Monnify and Dojah test environments, so no real money moves.
 
-**Live demo:** [paysplit-lac.vercel.app](https://paysplit-lac.vercel.app)
-API health: [paysplit-full-stack-1.onrender.com/health](https://paysplit-full-stack-1.onrender.com/health)
+- **Demo video, part 1:** [Watch on Loom](https://www.loom.com/share/1de32f6f81804b439934df2035c8057e)
+- **Demo video, part 2:** [Watch on Loom](https://www.loom.com/share/17505fc56ca94e0cb1e336c8232ba96d)
+- **Live demo:** [paysplit-lac.vercel.app](https://paysplit-lac.vercel.app) (best on a laptop or desktop)
+- **API health:** [paysplit-full-stack-1.onrender.com/health](https://paysplit-full-stack-1.onrender.com/health)
 
 > The API runs on Render's free plan and sleeps after about 15 minutes without visitors. The first request after that can take 30 to 50 seconds. Then it's fast.
 
